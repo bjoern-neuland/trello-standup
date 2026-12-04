@@ -49,6 +49,7 @@ function renderChecklist(container, items, settingsKey) {
     });
     const name = document.createElement('span');
     name.textContent = item.fullName || item.name;
+    label.title = name.textContent; // voller Name, falls er in der Spalte abgekürzt wird
     label.append(input, name);
     li.append(label);
     return li;

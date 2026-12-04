@@ -3,7 +3,8 @@
 
 /*
  * Eigenständiges Lesezeichen (ohne Power-Up): blendet auf einem Trello-Board eine Sprecher-Leiste ein
- * und filtert das echte Board über Trellos Filter-Dialog auf die Person, die dran ist.
+ * und filtert das echte Board auf die Person, die dran ist – direkt über Trellos internen Filterspeicher,
+ * ersatzweise über den Filter-Dialog.
  *
  * install.html setzt den javascript:-Link aus js/standup-session.js und dieser Datei zusammen
  * und ruft runStandupBookmarklet() auf. Trellos CSP verbietet das Nachladen von Code, deshalb
@@ -45,7 +46,7 @@ function runStandupBookmarklet() {
     }
   };
 
-  // ---------- Trellos Filter-Dialog bedienen ----------
+  // ---------- Trellos Filter setzen ----------
 
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   const waitFor = async (fn, timeoutMs = 3000) => {
@@ -69,7 +70,56 @@ function runStandupBookmarklet() {
     }
   };
 
-  const setFilter = async (username) => {
+  // ---------- Weg 1: direkt in Trellos Filterspeicher ----------
+  //
+  // Trellos Filter-Dialog bekommt ein Objekt "viewFilters" (setFilter, clearFilters, filters.members).
+  // Es ist nur erreichbar, solange der Dialog offen ist. Deshalb wird der Dialog beim Start einmal
+  // unsichtbar geöffnet und die Referenz gemerkt; danach wechselt der Filter ohne Dialog und ohne Flackern.
+  // Das ist eine interne Trello-Struktur: Fehlt sie, greift Weg 2 (Dialog bedienen).
+
+  const fiberOf = (el) => el && el[Object.keys(el).find((k) => k.startsWith('__reactFiber$'))];
+  const isViewFilters = (vf) => vf && typeof vf.setFilter === 'function' && typeof vf.clearFilters === 'function'
+    && vf.filters && vf.filters.members && typeof vf.filters.members.enable === 'function';
+
+  const captureViewFilters = async () => {
+    if (!filterButton()) return null;
+    const hide = document.createElement('style');
+    hide.textContent = '[role="dialog"]:has(input[role="combobox"]) { opacity: 0 !important; pointer-events: none !important; }';
+    document.head.append(hide);
+    try {
+      if (!filterDialog()) filterButton().click();
+      const dialog = await waitFor(filterDialog);
+      if (!dialog) return null;
+      let fiber = fiberOf(dialog.querySelector('input[role="combobox"]'));
+      for (let depth = 0; fiber && depth < 80; depth += 1, fiber = fiber.return) {
+        const candidate = fiber.memoizedProps && fiber.memoizedProps.viewFilters;
+        if (isViewFilters(candidate)) return candidate;
+      }
+      return null;
+    } finally {
+      await closeFilterDialog();
+      hide.remove();
+    }
+  };
+
+  let viewFiltersPromise = null;
+  const getViewFilters = () => {
+    viewFiltersPromise = viewFiltersPromise || captureViewFilters().catch(() => null);
+    return viewFiltersPromise;
+  };
+
+  const setFilterDirect = (viewFilters, member) => {
+    viewFilters.clearFilters();
+    if (member) {
+      const MembersFilter = viewFilters.filters.members.constructor;
+      viewFilters.setFilter(new MembersFilter(new Set([member.id])));
+    }
+    return true;
+  };
+
+  // ---------- Weg 2 (Rückfall): Filter-Dialog bedienen ----------
+
+  const setFilterViaDialog = async (username) => {
     if (!filterButton()) return false;
     await closeFilterDialog();
     if (clearButton()) {
@@ -105,16 +155,28 @@ function runStandupBookmarklet() {
 
   // Es zählt nur der zuletzt gewünschte Filter: Während ein Wechsel läuft, werden weitere Wünsche
   // gesammelt und danach nur der letzte ausgeführt. So hinkt der Filter bei schnellem Klicken nicht hinterher.
+  const setFilter = async (member) => {
+    const viewFilters = await getViewFilters();
+    if (viewFilters) {
+      try {
+        return setFilterDirect(viewFilters, member);
+      } catch (error) {
+        console.warn('Standup-Lesezeichen: direkter Filter fehlgeschlagen, nutze Filter-Dialog', error);
+      }
+    }
+    return setFilterViaDialog(member ? member.username : null);
+  };
+
   const NO_REQUEST = Symbol('none');
-  let requestedUsername = NO_REQUEST;
+  let requestedMember = NO_REQUEST;
   let filterRunning = false;
-  const queueFilter = async (username) => {
-    requestedUsername = username;
+  const queueFilter = async (member) => {
+    requestedMember = member;
     if (filterRunning) return;
     filterRunning = true;
-    while (requestedUsername !== NO_REQUEST) {
-      const next = requestedUsername;
-      requestedUsername = NO_REQUEST;
+    while (requestedMember !== NO_REQUEST) {
+      const next = requestedMember;
+      requestedMember = NO_REQUEST;
       const ok = await setFilter(next).catch(() => false);
       ui.filterError.hidden = ok;
     }
@@ -247,7 +309,7 @@ function runStandupBookmarklet() {
       settings,
       onSpeakerChange: (member) => {
         renderSpeaker(member);
-        queueFilter(member.username);
+        queueFilter(member);
       },
       onTick: renderTick,
     });

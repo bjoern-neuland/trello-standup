@@ -9,11 +9,11 @@ Das Repo enthält zwei voneinander unabhängige Lösungen:
 | | **Lesezeichen** | **Power-Up „Standup“** |
 |---|---|---|
 | Darstellung | Sprecher-Leiste über dem echten Trello-Board | Eigene Board-Ansicht im Vollbild |
-| Filtern | Echter Trello-Filter (bedient den Filter-Dialog) | Die Ansicht zeigt selbst nur die Karten der Person |
+| Filtern | Echter Trello-Filter (über Trellos internen Filterspeicher) | Die Ansicht zeigt selbst nur die Karten der Person |
 | Einrichtung | Lesezeichen ziehen, fertig | Power-Up im Trello-Adminportal anlegen (Workspace-Admin/Collaborator) |
 | Einstellungen | pro Board im Browser (LocalStorage) | pro Person und Board bei Trello |
 | Karten bearbeiten | ja, es ist das echte Board | nur ansehen; Klick öffnet die echte Karte |
-| Robust bei Trello-Updates | hängt an Trellos Filter-Dialog | ja, nur dokumentierte Power-Up-Funktionen |
+| Robust bei Trello-Updates | hängt an Trello-Interna (mit Rückfallweg) | ja, nur dokumentierte Power-Up-Funktionen |
 
 ## Lesezeichen
 
@@ -42,7 +42,12 @@ Ein Power-Up kann den Board-Filter von Trello nicht setzen. Das ist in der Power
 `?filter=` in der URL liest Trello nur beim kompletten Laden der Seite. Das Lesezeichen läuft deshalb direkt auf trello.com:
 
 - Mitglieder holt es mit der bestehenden Anmeldung über `GET /1/boards/{board}/members`.
-- Den Filter setzt es, indem es Trellos Filter-Dialog bedient (alten Filter löschen, Person auswählen, Dialog schließen).
+- Den Filter setzt es direkt in Trellos internem Filterspeicher – demselben, den der Filter-Dialog benutzt
+  (`viewFilters.setFilter(...)` mit einem Mitglieder-Filter). Dieses Objekt ist nur erreichbar, solange der Dialog offen
+  ist; deshalb öffnet das Lesezeichen ihn beim Start einmal unsichtbar und merkt sich die Referenz. Danach wechselt der
+  Filter ohne sichtbaren Dialog in wenigen Millisekunden.
+- Klappt das nicht (etwa weil Trello intern umgebaut hat), bedient es ersatzweise den Filter-Dialog: alten Filter löschen,
+  Person auswählen, Dialog schließen. Das funktioniert, der Dialog blinkt dabei aber kurz auf.
 - Die Leiste liegt in einem Shadow DOM, damit sich Trellos CSS und die Leiste nicht gegenseitig stören.
 - Trellos Content-Security-Policy verbietet das Nachladen von Code; deshalb steckt alles im Lesezeichen selbst.
   `install.html` setzt es aus `js/standup-session.js` und `js/bookmarklet.js` zusammen.
@@ -94,7 +99,8 @@ dem Neuladen des Boards aktiv (Cache ggf. mit `Cmd+Shift+R` umgehen).
 ## Grenzen
 
 - Das Lesezeichen bedient Trellos Oberfläche über interne Merkmale (`data-testid` der Filter-Buttons, Mitgliederauswahl).
-  Baut Trello den Filter-Dialog um, muss `js/bookmarklet.js` angepasst werden. Nach einem Neuladen der Seite muss das
+  Der direkte Filter nutzt eine interne Trello-Struktur (`viewFilters`); fällt sie weg, greift automatisch die Bedienung
+  des Filter-Dialogs. Baut Trello auch den Dialog um, muss `js/bookmarklet.js` angepasst werden. Nach einem Neuladen der Seite muss das
   Lesezeichen erneut geklickt werden.
 - Die Board-Ansicht ist ein Nachbau: Abzeichen anderer Power-Ups und Cover-Bilder fehlen, Karten lassen sich dort nicht
   verschieben. Gezeigt werden nur offene Karten in offenen Listen. Ein Klick auf eine Karte öffnet sie in einem neuen Tab,
