@@ -7,10 +7,11 @@
   <script src="https://p.trellocdn.com/power-up.min.js"></script>
 </head>
 <body>
-  <main class="bar">
+  <main id="bar" class="bar">
     <div class="speaker">
       <img id="avatar" class="avatar" alt="" hidden>
-      <div>
+      <div id="initials" class="avatar initials" hidden></div>
+      <div class="speaker-text">
         <div id="name" class="name">Lade Mitglieder …</div>
         <div id="position" class="position"></div>
       </div>
@@ -20,11 +21,12 @@
 
     <div class="controls">
       <button id="prev" type="button" title="Vorherige Person">◀ Zurück</button>
-      <button id="toggle" type="button" title="Timer starten/pausieren">Start</button>
+      <button id="toggle" type="button" title="Timer pausieren/fortsetzen">Pause</button>
       <button id="next" type="button" title="Nächste Person">Weiter ▶</button>
       <button id="end" type="button" class="end" title="Standup beenden und Filter entfernen">Beenden</button>
     </div>
   </main>
+  <script src="./js/settings-store.js"></script>
   <script src="./js/bar.js"></script>
 </body>
 </html>

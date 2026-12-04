@@ -19,4 +19,9 @@ TrelloPowerUp.initialize({
       resizable: false,
     }),
   }],
+  'show-settings': (t) => t.popup({
+    title: 'Standup-Einstellungen',
+    url: absolute('./settings.html'),
+    height: 420,
+  }),
 });
