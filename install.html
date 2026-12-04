@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Standup-Lesezeichen</title>
+  <style>
+    :root { --text: #172b4d; --muted: #626f86; --bg: #f7f8f9; --surface: #fff; --accent: #0c66e4; --code: #091e420f; }
+    @media (prefers-color-scheme: dark) {
+      :root { --text: #dee4ea; --muted: #9fadbc; --bg: #1d2125; --surface: #22272b; --accent: #579dff; --code: #a1bdd914; }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 32px 16px; font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: var(--text); background: var(--bg); }
+    main { max-width: 640px; margin: 0 auto; }
+    .card { background: var(--surface); border-radius: 8px; padding: 16px 20px; margin: 16px 0; box-shadow: 0 1px 2px #091e4226; }
+    .bookmarklet { display: inline-block; margin: 8px 0; padding: 10px 20px; border-radius: 4px; background: var(--accent); color: #fff; font-weight: 600; text-decoration: none; cursor: grab; }
+    .bookmarklet[aria-disabled="true"] { opacity: 0.5; cursor: default; }
+    code { background: var(--code); padding: 1px 4px; border-radius: 3px; }
+    textarea { width: 100%; height: 90px; font: 12px monospace; color: var(--text); background: var(--code); border: 0; border-radius: 4px; padding: 8px; }
+    button { font: inherit; padding: 6px 12px; border: 0; border-radius: 4px; background: var(--code); color: var(--text); cursor: pointer; }
+    .muted { color: var(--muted); font-size: 14px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Standup-Lesezeichen</h1>
+    <p>Ein Klick auf dieses Lesezeichen blendet auf einem Trello-Board eine Sprecher-Leiste ein: Alle Mitglieder kommen
+      alphabetisch dran, mit Timer, und das Board wird automatisch auf die Karten der Person gefiltert, die gerade spricht.
+      Es braucht kein Power-Up und keine Einrichtung in Trello. Nur die Person, die moderiert, braucht das Lesezeichen.</p>
+
+    <section class="card">
+      <h2>Einrichten (einmalig)</h2>
+      <ol>
+        <li>Lesezeichenleiste einblenden: <code>Cmd+Shift+B</code> (Mac) bzw. <code>Strg+Shift+B</code> (Windows/Linux).</li>
+        <li>Den blauen Button mit der Maus in die Lesezeichenleiste ziehen:<br>
+          <a id="bookmarklet" class="bookmarklet" href="#" aria-disabled="true">Standup</a></li>
+      </ol>
+      <details>
+        <summary>Ziehen klappt nicht? Lesezeichen von Hand anlegen</summary>
+        <ol>
+          <li>Code kopieren: <button id="copy" type="button">Code kopieren</button> <span id="copied" class="muted" hidden>Kopiert ✓</span></li>
+          <li>Rechtsklick auf die Lesezeichenleiste → „Seite hinzufügen …“.</li>
+          <li>Name: <code>Standup</code>, bei URL den kopierten Code einfügen, speichern.</li>
+        </ol>
+        <textarea id="code" readonly aria-label="Code des Lesezeichens"></textarea>
+      </details>
+    </section>
+
+    <section class="card">
+      <h2>Benutzen</h2>
+      <ol>
+        <li>Das Trello-Board öffnen und auf das Lesezeichen <strong>Standup</strong> klicken.</li>
+        <li>Mit <strong>Weiter</strong>/<strong>◀</strong> durch die Personen gehen; das Board filtert jeweils auf deren Karten.</li>
+        <li><strong>⚙</strong> öffnet die Einstellungen: Timer an/aus, automatischer Wechsel, wer teilnimmt.
+          Sie gelten pro Board in diesem Browser.</li>
+        <li><strong>Beenden</strong> (oder erneuter Klick aufs Lesezeichen) entfernt Leiste und Filter.</li>
+      </ol>
+      <p class="muted">Das Lesezeichen bedient den Filter-Dialog von Trello. Ändert Trello diesen Dialog, muss das Lesezeichen
+        eventuell aktualisiert werden: einfach das alte löschen und neu von dieser Seite ziehen.</p>
+    </section>
+  </main>
+  <script>
+    // Lesezeichen aus Ablauflogik und Lesezeichen-Code zusammensetzen (Trellos CSP erlaubt kein Nachladen).
+    Promise.all(['./js/standup-session.js', './js/bookmarklet.js'].map((url) => fetch(url).then((r) => r.text())))
+      .then(([session, bookmarklet]) => {
+        const source = `(() => {\n${session}\n${bookmarklet}\nrunStandupBookmarklet();\n})();`;
+        const href = 'javascript:' + encodeURIComponent(source);
+        const link = document.getElementById('bookmarklet');
+        link.href = href;
+        link.removeAttribute('aria-disabled');
+        link.addEventListener('click', (event) => {
+          event.preventDefault();
+          alert('Bitte in die Lesezeichenleiste ziehen und dann auf dem Trello-Board anklicken.');
+        });
+        document.getElementById('code').value = href;
+        document.getElementById('copy').addEventListener('click', async () => {
+          await navigator.clipboard.writeText(href);
+          document.getElementById('copied').hidden = false;
+        });
+      });
+  </script>
+</body>
+</html>

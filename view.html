@@ -2,17 +2,17 @@
 <html lang="de">
 <head>
   <meta charset="utf-8">
-  <title>Daily Standup</title>
-  <link rel="stylesheet" href="./css/bar.css">
+  <title>Standup-Board</title>
+  <link rel="stylesheet" href="./css/view.css">
   <script src="https://p.trellocdn.com/power-up.min.js"></script>
 </head>
 <body>
-  <main id="bar" class="bar">
+  <header id="header" class="header">
     <div class="speaker">
       <img id="avatar" class="avatar" alt="" hidden>
       <div id="initials" class="avatar initials" hidden></div>
       <div class="speaker-text">
-        <div id="name" class="name">Lade Mitglieder …</div>
+        <div id="name" class="name">Lade Board …</div>
         <div id="position" class="position"></div>
       </div>
     </div>
@@ -23,10 +23,14 @@
       <button id="prev" type="button" title="Vorherige Person">◀ Zurück</button>
       <button id="toggle" type="button" title="Timer pausieren/fortsetzen">Pause</button>
       <button id="next" type="button" title="Nächste Person">Weiter ▶</button>
-      <button id="end" type="button" class="end" title="Standup beenden und Filter entfernen">Beenden</button>
+      <button id="end" type="button" class="end" title="Standup beenden">Beenden</button>
     </div>
-  </main>
+  </header>
+
+  <main id="board" class="board" aria-live="polite"></main>
+
   <script src="./js/settings-store.js"></script>
-  <script src="./js/bar.js"></script>
+  <script src="./js/standup-session.js"></script>
+  <script src="./js/view.js"></script>
 </body>
 </html>

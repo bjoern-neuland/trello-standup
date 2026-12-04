@@ -7,11 +7,14 @@ const el = {
   autoAdvance: document.getElementById('autoAdvance'),
   members: document.getElementById('members'),
   count: document.getElementById('count'),
+  lists: document.getElementById('lists'),
+  listCount: document.getElementById('listCount'),
   saved: document.getElementById('saved'),
 };
 
 let settings;
 let members = [];
+let lists = [];
 let savedTimeoutId;
 
 function renderOptions() {
@@ -22,38 +25,42 @@ function renderOptions() {
   el.autoAdvance.closest('label').classList.toggle('disabled', !settings.showTimer);
 }
 
-function renderCount() {
-  const active = members.filter((m) => !settings.disabledMemberIds.includes(m.id)).length;
-  el.count.textContent = `(${active} von ${members.length} dabei)`;
+function renderCounts() {
+  const activeMembers = members.filter((m) => !settings.disabledMemberIds.includes(m.id)).length;
+  el.count.textContent = `(${activeMembers} von ${members.length} dabei)`;
+  const visibleLists = lists.filter((l) => !settings.hiddenListIds.includes(l.id)).length;
+  el.listCount.textContent = `(${visibleLists} von ${lists.length} sichtbar)`;
 }
 
-function renderMembers() {
-  el.members.replaceChildren(...members.map((member) => {
+// Checkliste, in der ein Haken "dabei/sichtbar" bedeutet; gespeichert werden die abgewählten IDs.
+function renderChecklist(container, items, settingsKey) {
+  container.replaceChildren(...items.map((item) => {
     const li = document.createElement('li');
     const label = document.createElement('label');
     label.className = 'option';
     const input = document.createElement('input');
     input.type = 'checkbox';
-    input.checked = !settings.disabledMemberIds.includes(member.id);
+    input.checked = !settings[settingsKey].includes(item.id);
     input.addEventListener('change', () => {
-      const others = settings.disabledMemberIds.filter((id) => id !== member.id);
-      settings.disabledMemberIds = input.checked ? others : [...others, member.id];
-      renderCount();
+      const others = settings[settingsKey].filter((id) => id !== item.id);
+      settings[settingsKey] = input.checked ? others : [...others, item.id];
+      renderCounts();
       persist();
     });
     const name = document.createElement('span');
-    name.textContent = member.fullName;
+    name.textContent = item.fullName || item.name;
     label.append(input, name);
     li.append(label);
     return li;
   }));
-  renderCount();
 }
 
 async function persist() {
-  // IDs von Personen, die das Board verlassen haben, nicht weiter mitschleppen.
+  // IDs von Personen/Listen, die es nicht mehr gibt, nicht weiter mitschleppen (4096-Zeichen-Limit).
   const memberIds = new Set(members.map((m) => m.id));
+  const listIds = new Set(lists.map((l) => l.id));
   settings.disabledMemberIds = settings.disabledMemberIds.filter((id) => memberIds.has(id));
+  settings.hiddenListIds = settings.hiddenListIds.filter((id) => listIds.has(id));
   await saveSettings(t, settings);
   el.saved.hidden = false;
   clearTimeout(savedTimeoutId);
@@ -71,11 +78,14 @@ el.autoAdvance.addEventListener('change', () => {
 });
 
 async function init() {
-  const [board, loaded] = await Promise.all([t.board('members'), loadSettings(t)]);
+  const [board, boardLists, loaded] = await Promise.all([t.board('members'), t.lists('id', 'name'), loadSettings(t)]);
   settings = loaded;
   members = sortMembers(board.members);
+  lists = boardLists;
   renderOptions();
-  renderMembers();
+  renderChecklist(el.members, members, 'disabledMemberIds');
+  renderChecklist(el.lists, lists, 'hiddenListIds');
+  renderCounts();
   t.sizeTo('#content');
 }
 
