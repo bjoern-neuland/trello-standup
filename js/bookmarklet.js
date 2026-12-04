@@ -103,14 +103,22 @@ function runStandupBookmarklet() {
     return true;
   };
 
-  // Wechsel nacheinander abarbeiten, damit schnelles Klicken auf Weiter nichts vermischt.
-  let filterQueue = Promise.resolve();
-  const queueFilter = (username) => {
-    filterQueue = filterQueue
-      .then(() => setFilter(username))
-      .catch(() => false)
-      .then((ok) => { ui.filterError.hidden = ok; });
-    return filterQueue;
+  // Es zählt nur der zuletzt gewünschte Filter: Während ein Wechsel läuft, werden weitere Wünsche
+  // gesammelt und danach nur der letzte ausgeführt. So hinkt der Filter bei schnellem Klicken nicht hinterher.
+  const NO_REQUEST = Symbol('none');
+  let requestedUsername = NO_REQUEST;
+  let filterRunning = false;
+  const queueFilter = async (username) => {
+    requestedUsername = username;
+    if (filterRunning) return;
+    filterRunning = true;
+    while (requestedUsername !== NO_REQUEST) {
+      const next = requestedUsername;
+      requestedUsername = NO_REQUEST;
+      const ok = await setFilter(next).catch(() => false);
+      ui.filterError.hidden = ok;
+    }
+    filterRunning = false;
   };
 
   // ---------- Oberfläche (Shadow DOM, damit Trellos CSS nicht hineinwirkt) ----------
