@@ -6,7 +6,7 @@ Person, die gerade spricht.
 
 Das Repo enthält zwei voneinander unabhängige Lösungen:
 
-| | **Lesezeichen** | **Power-Up „Standup-Board“** |
+| | **Lesezeichen** | **Power-Up „Standup“** |
 |---|---|---|
 | Darstellung | Sprecher-Leiste über dem echten Trello-Board | Eigene Board-Ansicht im Vollbild |
 | Filtern | Echter Trello-Filter (bedient den Filter-Dialog) | Die Ansicht zeigt selbst nur die Karten der Person |
@@ -49,7 +49,7 @@ Ein Power-Up kann den Board-Filter von Trello nicht setzen. Das ist in der Power
 
 Nach Änderungen an diesen beiden Dateien muss das Lesezeichen neu von der Installationsseite gezogen werden.
 
-## Power-Up „Standup-Board“
+## Power-Up „Standup“
 
 ### Einrichten
 
@@ -63,7 +63,7 @@ Einmalig pro Trello-Workspace, durch einen Workspace-Admin oder Collaborator der
 
 ### Benutzen
 
-Button **Standup-Board** oben am Board: Die Ansicht öffnet sich im Vollbild und zeigt die Listen mit den Karten der Person,
+Button **Standup** oben am Board: Die Ansicht öffnet sich im Vollbild und zeigt die Listen mit den Karten der Person,
 die dran ist. Ein Klick auf eine Karte öffnet die echte Karte.
 
 Einstellungen: Board → Power-Ups → bei der App „Einstellungen“ → „Power-Up-Einstellungen bearbeiten“. Sie gelten pro Person
@@ -81,7 +81,7 @@ Lesezeichen
   js/bookmarklet.js           Sprecher-Leiste, Einstellungen, Steuerung des Trello-Filters
   install.html                Installationsseite, baut den javascript:-Link
 
-Power-Up "Standup-Board"
+Power-Up "Standup"
   index.html, js/client.js    Iframe-Konnektor: Board-Button und Einstellungs-Popup
   view.html, js/view.js       Eigene Board-Ansicht
   settings.html, js/settings.js  Einstellungs-Popup
@@ -97,4 +97,8 @@ dem Neuladen des Boards aktiv (Cache ggf. mit `Cmd+Shift+R` umgehen).
   Baut Trello den Filter-Dialog um, muss `js/bookmarklet.js` angepasst werden. Nach einem Neuladen der Seite muss das
   Lesezeichen erneut geklickt werden.
 - Die Board-Ansicht ist ein Nachbau: Abzeichen anderer Power-Ups und Cover-Bilder fehlen, Karten lassen sich dort nicht
-  verschieben. Gezeigt werden nur offene Karten in offenen Listen.
+  verschieben. Gezeigt werden nur offene Karten in offenen Listen. Ein Klick auf eine Karte öffnet sie in einem neuen Tab,
+  weil Trellos Kartenansicht (`t.showCard`) das Vollbild schließen würde.
+- Das Power-Up bekommt von Trello nur die öffentlichen Profilangaben. Wer Name oder Avatar nicht öffentlich freigegeben hat,
+  erscheint dort mit abgekürztem Namen bzw. Initialen. Das Lesezeichen nutzt wie die Trello-Oberfläche die Angaben, die im
+  selben Workspace sichtbar sind.

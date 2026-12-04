@@ -304,15 +304,25 @@ function runStandupBookmarklet() {
   ui.showTimer.addEventListener('change', () => updateSettings({ showTimer: ui.showTimer.checked }));
   ui.autoAdvance.addEventListener('change', () => updateSettings({ autoAdvance: ui.autoAdvance.checked }));
 
-  fetch(`/1/boards/${shortLink}/members?fields=fullName,username,initials,avatarUrl`, { credentials: 'include' })
+  fetch(`/1/boards/${shortLink}/members?fields=fullName,username,initials,avatarUrl,nonPublic`, { credentials: 'include' })
     .then((response) => {
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       return response.json();
     })
     .then((members) => {
       allMembers = members
-        // 170.png wie im Power-Up; kleinere Größen sind bei manchen Konten nur ein Initialenbild.
-        .map((m) => ({ ...m, avatar: m.avatarUrl ? `${m.avatarUrl}/170.png` : null }))
+        // Wie die Trello-Oberfläche: nicht-öffentliche Angaben (für Leute im selben Workspace sichtbar)
+        // haben Vorrang, sonst hätte man z.B. nur Initialenbilder oder abgekürzte Namen.
+        .map((m) => {
+          const np = m.nonPublic || {};
+          const avatarUrl = np.avatarUrl || m.avatarUrl;
+          return {
+            ...m,
+            fullName: np.fullName || m.fullName,
+            initials: np.initials || m.initials,
+            avatar: avatarUrl ? `${avatarUrl}/170.png` : null,
+          };
+        })
         .sort((a, b) => a.fullName.localeCompare(b.fullName, 'de', { sensitivity: 'base' }));
       // IDs von Personen, die das Board verlassen haben, nicht weiter mitschleppen.
       const ids = new Set(allMembers.map((m) => m.id));

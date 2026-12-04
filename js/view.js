@@ -75,8 +75,9 @@ function renderMemberAvatar(member) {
 function renderCard(card) {
   const node = create('button', 'card');
   node.type = 'button';
-  node.title = 'Karte öffnen';
-  node.addEventListener('click', () => t.showCard(card.id));
+  node.title = 'Karte in neuem Tab öffnen';
+  // t.showCard würde das Vollbild schließen und den Standup-Stand verwerfen; daher neuer Tab.
+  node.addEventListener('click', () => window.open(card.url, '_blank', 'noopener'));
 
   if (card.labels && card.labels.length) {
     const labels = create('div', 'labels');
