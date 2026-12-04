@@ -64,8 +64,6 @@ button {
 .controls button.end:hover { background: #ae2e24; }
 
 /* Board: Listen nebeneinander, horizontal scrollbar wie bei Trello. */
-.board:focus { outline: none; }
-
 .board {
   flex: 1;
   display: flex;
