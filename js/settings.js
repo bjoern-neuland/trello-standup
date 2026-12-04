@@ -1,9 +1,11 @@
-/* global TrelloPowerUp, loadSettings, saveSettings, sortMembers */
+/* global TrelloPowerUp, loadSettings, saveSettings, sortMembers, normalizeSpeakingTime, formatTime */
 
 const t = TrelloPowerUp.iframe();
 
 const el = {
   showTimer: document.getElementById('showTimer'),
+  speakingTime: document.getElementById('speakingTime'),
+  speakingTimeFormatted: document.getElementById('speakingTimeFormatted'),
   autoAdvance: document.getElementById('autoAdvance'),
   members: document.getElementById('members'),
   count: document.getElementById('count'),
@@ -19,10 +21,14 @@ let savedTimeoutId;
 
 function renderOptions() {
   el.showTimer.checked = settings.showTimer;
+  el.speakingTime.value = settings.speakingTimeSeconds;
+  el.speakingTimeFormatted.textContent = `(= ${formatTime(settings.speakingTimeSeconds)})`;
   el.autoAdvance.checked = settings.autoAdvance;
-  // Automatischer Wechsel ergibt nur mit sichtbarem Timer Sinn.
-  el.autoAdvance.disabled = !settings.showTimer;
-  el.autoAdvance.closest('label').classList.toggle('disabled', !settings.showTimer);
+  // Redezeit und automatischer Wechsel ergeben nur mit sichtbarem Timer Sinn.
+  [el.speakingTime, el.autoAdvance].forEach((input) => {
+    input.disabled = !settings.showTimer;
+    input.closest('label').classList.toggle('disabled', !settings.showTimer);
+  });
 }
 
 function renderCounts() {
@@ -73,6 +79,14 @@ el.showTimer.addEventListener('change', () => {
   renderOptions();
   persist();
 });
+// 'change' statt 'input': gespeichert wird erst nach Enter oder Verlassen des Feldes, nicht bei jedem Tastendruck.
+el.speakingTime.addEventListener('change', () => {
+  // Ungültige Eingabe (leer, zu klein/groß): letzten gültigen Wert behalten statt auf den Standard zu springen.
+  const seconds = Math.round(Number(el.speakingTime.value));
+  if (seconds === normalizeSpeakingTime(seconds)) settings.speakingTimeSeconds = seconds;
+  renderOptions();
+  persist();
+});
 el.autoAdvance.addEventListener('change', () => {
   settings.autoAdvance = el.autoAdvance.checked;
   persist();
@@ -80,7 +94,7 @@ el.autoAdvance.addEventListener('change', () => {
 
 async function init() {
   const [board, boardLists, loaded] = await Promise.all([t.board('members'), t.lists('id', 'name'), loadSettings(t)]);
-  settings = loaded;
+  settings = { ...loaded, speakingTimeSeconds: normalizeSpeakingTime(loaded.speakingTimeSeconds) };
   members = sortMembers(board.members);
   lists = boardLists;
   renderOptions();

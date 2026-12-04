@@ -1,7 +1,7 @@
 # Trello Standup
 
 Hilfen für das Daily Standup mit Trello, ähnlich der Standup-Funktion in Jira: Alle Mitglieder eines Boards kommen in
-alphabetischer Reihenfolge dran, jede Person hat einen Timer (1:30 Minuten), und angezeigt werden nur die Karten der
+alphabetischer Reihenfolge dran, jede Person hat einen Timer (Standard 1:30 Minuten, einstellbar), und angezeigt werden nur die Karten der
 Person, die gerade spricht.
 
 Das Repo enthält zwei voneinander unabhängige Lösungen:
@@ -32,6 +32,7 @@ eine Anleitung, um das Lesezeichen von Hand anzulegen.
   entfernt Leiste und Filter.
 - **⚙** Einstellungen, wirken sofort:
   - Timer anzeigen (Standard: an). Ohne Timer steht der Name mittig.
+  - Redezeit pro Person in Sekunden (Standard: 90 = 1:30, erlaubt 10–3600; nur mit Timer).
   - Nach Ablauf automatisch zur nächsten Person (Standard: aus, nur mit Timer wählbar).
   - Teilnehmer: Wer abgewählt ist, wird übersprungen. Neue Board-Mitglieder sind automatisch dabei.
 
@@ -74,7 +75,7 @@ die dran ist. Ein Klick auf eine Karte öffnet die echte Karte.
 Einstellungen: Board → Power-Ups → bei der App „Einstellungen“ → „Power-Up-Einstellungen bearbeiten“. Sie gelten pro Person
 und Board (`t.set('board', 'private', …)`) und greifen beim nächsten Öffnen:
 
-- Timer anzeigen, automatischer Wechsel, Teilnehmer (wie beim Lesezeichen).
+- Timer anzeigen, Redezeit pro Person, automatischer Wechsel, Teilnehmer (wie beim Lesezeichen).
 - **Spalten in der Board-Ansicht:** Listen wie Backlog oder Done ausblenden.
 
 ## Aufbau

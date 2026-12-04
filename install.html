@@ -33,7 +33,8 @@
       <ol>
         <li>Lesezeichenleiste einblenden: <code>Cmd+Shift+B</code> (Mac) bzw. <code>Strg+Shift+B</code> (Windows/Linux).</li>
         <li>Den blauen Button mit der Maus in die Lesezeichenleiste ziehen:<br>
-          <a id="bookmarklet" class="bookmarklet" href="#" aria-disabled="true">Standup</a></li>
+          <a id="bookmarklet" class="bookmarklet" href="#" aria-disabled="true">Standup</a>
+          <span class="muted">Stand: <span id="build">…</span></span></li>
       </ol>
       <details>
         <summary>Ziehen klappt nicht? Lesezeichen von Hand anlegen</summary>
@@ -56,14 +57,24 @@
         <li><strong>Beenden</strong> (oder erneuter Klick aufs Lesezeichen) entfernt Leiste und Filter.</li>
       </ol>
       <p class="muted">Das Lesezeichen setzt den Filter über Trellos internen Filterspeicher (ersatzweise über den Filter-Dialog). Ändert Trello das, muss das Lesezeichen
-        eventuell aktualisiert werden: einfach das alte löschen und neu von dieser Seite ziehen.</p>
+        eventuell aktualisiert werden: einfach das alte löschen und neu von dieser Seite ziehen. Welcher Stand im
+        Lesezeichen steckt, steht unten in seinen Einstellungen (⚙).</p>
     </section>
   </main>
   <script>
     // Lesezeichen aus Ablauflogik und Lesezeichen-Code zusammensetzen (Trellos CSP erlaubt kein Nachladen).
-    Promise.all(['./js/standup-session.js', './js/bookmarklet.js'].map((url) => fetch(url).then((r) => r.text())))
+    // cache: 'no-store', weil GitHub Pages Dateien 10 Minuten cachen lässt – sonst entstünde nach einem
+    // Update ein Lesezeichen mit altem Code.
+    const load = (url) => fetch(url, { cache: 'no-store' }).then((r) => r.text().then((text) => ({ text, modified: r.headers.get('last-modified') })));
+    Promise.all([load('./js/standup-session.js'), load('./js/bookmarklet.js')])
       .then(([session, bookmarklet]) => {
-        const source = `(() => {\n${session}\n${bookmarklet}\nrunStandupBookmarklet();\n})();`;
+        const newest = new Date(Math.max(...[session, bookmarklet].map((f) => Date.parse(f.modified) || 0)));
+        const build = Number.isNaN(newest.getTime()) || newest.getTime() === 0
+          ? 'unbekannt'
+          : newest.toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' });
+        const code = bookmarklet.text.replace("'__BUILD__'", JSON.stringify(build));
+        const source = `(() => {\n${session.text}\n${code}\nrunStandupBookmarklet();\n})();`;
+        document.getElementById('build').textContent = build;
         const href = 'javascript:' + encodeURIComponent(source);
         const link = document.getElementById('bookmarklet');
         link.href = href;

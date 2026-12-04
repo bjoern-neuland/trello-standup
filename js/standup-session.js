@@ -1,14 +1,26 @@
-/* exported createStandupSession, formatTime, renderAvatar, renderTimer */
+/* exported DEFAULT_SPEAKING_TIME_SECONDS, normalizeSpeakingTime, createStandupSession, formatTime,
+   renderAvatar, renderTimer */
 
 // Gemeinsamer Ablauf für Lesezeichen und Board-Ansicht: Reihenfolge, Timer, automatischer Wechsel.
 // Wird vom Lesezeichen mit eingebettet (install.html) – deshalb ohne Abhängigkeiten zu Trello.
 
-const SPEAKING_TIME_SECONDS = 90;
+const DEFAULT_SPEAKING_TIME_SECONDS = 90;
+const MIN_SPEAKING_TIME_SECONDS = 10;
+const MAX_SPEAKING_TIME_SECONDS = 3600;
+
+// Redezeit aus den Einstellungen auf eine gültige ganze Sekundenzahl bringen, sonst der Standard.
+function normalizeSpeakingTime(value) {
+  const seconds = Math.round(Number(value));
+  return Number.isFinite(seconds) && seconds >= MIN_SPEAKING_TIME_SECONDS && seconds <= MAX_SPEAKING_TIME_SECONDS
+    ? seconds
+    : DEFAULT_SPEAKING_TIME_SECONDS;
+}
 
 function createStandupSession({ members, settings, onSpeakerChange, onTick }) {
   const autoAdvance = settings.showTimer && settings.autoAdvance;
+  const speakingTime = normalizeSpeakingTime(settings.speakingTimeSeconds);
   let index = 0;
-  let remaining = SPEAKING_TIME_SECONDS;
+  let remaining = speakingTime;
   let intervalId = null;
 
   const isLast = () => index === members.length - 1;
@@ -22,7 +34,7 @@ function createStandupSession({ members, settings, onSpeakerChange, onTick }) {
     if (newIndex < 0 || newIndex >= members.length) return;
     stop();
     index = newIndex;
-    remaining = SPEAKING_TIME_SECONDS;
+    remaining = speakingTime;
     onSpeakerChange(members[index]);
     start();
     onTick();

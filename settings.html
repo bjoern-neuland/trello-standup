@@ -11,7 +11,12 @@
     <section>
       <label class="option">
         <input id="showTimer" type="checkbox">
-        <span>Timer anzeigen (1:30 pro Person)</span>
+        <span>Timer anzeigen</span>
+      </label>
+      <label class="option indented">
+        <span>Redezeit pro Person</span>
+        <input id="speakingTime" class="seconds" type="number" min="10" max="3600" step="5" inputmode="numeric">
+        <span>Sekunden <span id="speakingTimeFormatted" class="count"></span></span>
       </label>
       <label class="option indented">
         <input id="autoAdvance" type="checkbox">
@@ -33,6 +38,7 @@
       <span id="saved" class="saved" hidden>Gespeichert ✓</span></p>
   </main>
   <script src="./js/settings-store.js"></script>
+  <script src="./js/standup-session.js"></script>
   <script src="./js/settings.js"></script>
 </body>
 </html>

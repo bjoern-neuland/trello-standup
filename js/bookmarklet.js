@@ -1,4 +1,5 @@
-/* global createStandupSession, renderAvatar, renderTimer */
+/* global createStandupSession, renderAvatar, renderTimer, formatTime, normalizeSpeakingTime,
+   DEFAULT_SPEAKING_TIME_SECONDS */
 /* exported runStandupBookmarklet */
 
 /*
@@ -12,8 +13,12 @@
  */
 function runStandupBookmarklet() {
   const INSTANCE_KEY = '__trelloStandup';
+  // Stand des Lesezeichens; install.html ersetzt den Platzhalter beim Zusammensetzen.
+  const BUILD = '__BUILD__';
   const SETTINGS_PREFIX = 'trello-standup:settings:';
-  const DEFAULT_SETTINGS = { disabledMemberIds: [], showTimer: true, autoAdvance: false };
+  const DEFAULT_SETTINGS = {
+    disabledMemberIds: [], showTimer: true, speakingTimeSeconds: DEFAULT_SPEAKING_TIME_SECONDS, autoAdvance: false,
+  };
 
   // Zweiter Klick aufs Lesezeichen beendet das Standup.
   if (window[INSTANCE_KEY]) {
@@ -33,7 +38,8 @@ function runStandupBookmarklet() {
   const settingsKey = SETTINGS_PREFIX + shortLink;
   const loadSettings = () => {
     try {
-      return { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem(settingsKey) || '{}') };
+      const loaded = { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem(settingsKey) || '{}') };
+      return { ...loaded, speakingTimeSeconds: normalizeSpeakingTime(loaded.speakingTimeSeconds) };
     } catch {
       return { ...DEFAULT_SETTINGS };
     }
@@ -220,6 +226,7 @@ function runStandupBookmarklet() {
       .panel section + section { margin-top: 10px; padding-top: 8px; border-top: 1px solid #091e4224; }
       .option { display: flex; align-items: center; gap: 8px; padding: 3px 0; cursor: pointer; }
       .option.indented { padding-left: 24px; }
+      .seconds { width: 64px; padding: 2px 4px; font: inherit; }
       .option.disabled { color: #a5adba; cursor: default; }
       .members { list-style: none; margin: 0; padding: 0; columns: 2; }
       .muted { color: #626f86; font-weight: 400; font-size: 12px; }
@@ -228,7 +235,10 @@ function runStandupBookmarklet() {
     <div class="wrap">
       <div class="panel" hidden>
         <section>
-          <label class="option"><input class="show-timer" type="checkbox"> Timer anzeigen (1:30 pro Person)</label>
+          <label class="option"><input class="show-timer" type="checkbox"> Timer anzeigen</label>
+          <label class="option indented speaking-time-label">Redezeit pro Person
+            <input class="speaking-time seconds" type="number" min="10" max="3600" step="5" inputmode="numeric">
+            Sekunden <span class="speaking-time-formatted muted"></span></label>
           <label class="option indented auto-advance-label"><input class="auto-advance" type="checkbox"> Nach Ablauf automatisch zur nächsten Person</label>
         </section>
         <section>
@@ -236,7 +246,7 @@ function runStandupBookmarklet() {
           <ul class="members"></ul>
         </section>
         <div class="panel-footer">
-          <span class="muted">Gilt für dieses Board in diesem Browser.</span>
+          <span class="muted">Gilt für dieses Board in diesem Browser. <span class="build"></span></span>
           <button class="close-panel" type="button">Fertig</button>
         </div>
       </div>
@@ -265,8 +275,11 @@ function runStandupBookmarklet() {
     avatar: $('img.avatar'), initials: $('.initials'), name: $('.name'), pos: $('.pos'), filterError: $('.filter-error'),
     timer: $('.timer'), prev: $('.prev'), toggle: $('.toggle'), next: $('.next'), settings: $('.settings'), end: $('.end'),
     showTimer: $('.show-timer'), autoAdvance: $('.auto-advance'), autoAdvanceLabel: $('.auto-advance-label'),
+    speakingTime: $('.speaking-time'), speakingTimeLabel: $('.speaking-time-label'),
+    speakingTimeFormatted: $('.speaking-time-formatted'),
     members: $('.members'), count: $('.count'), closePanel: $('.close-panel'),
   };
+  $('.build').textContent = `Stand: ${BUILD}`;
   document.body.append(host);
 
   // ---------- Ablauf ----------
@@ -327,8 +340,13 @@ function runStandupBookmarklet() {
   const renderSettings = () => {
     ui.showTimer.checked = settings.showTimer;
     ui.autoAdvance.checked = settings.autoAdvance;
+    ui.speakingTime.value = settings.speakingTimeSeconds;
+    ui.speakingTimeFormatted.textContent = `(= ${formatTime(settings.speakingTimeSeconds)})`;
+    // Redezeit und automatischer Wechsel ergeben nur mit sichtbarem Timer Sinn.
     ui.autoAdvance.disabled = !settings.showTimer;
+    ui.speakingTime.disabled = !settings.showTimer;
     ui.autoAdvanceLabel.classList.toggle('disabled', !settings.showTimer);
+    ui.speakingTimeLabel.classList.toggle('disabled', !settings.showTimer);
     const active = allMembers.filter((m) => !settings.disabledMemberIds.includes(m.id)).length;
     ui.count.textContent = `(${active} von ${allMembers.length} dabei)`;
     ui.members.replaceChildren(...allMembers.map((member) => {
@@ -372,6 +390,13 @@ function runStandupBookmarklet() {
   ui.settings.addEventListener('click', () => { ui.panel.hidden = !ui.panel.hidden; });
   ui.closePanel.addEventListener('click', () => { ui.panel.hidden = true; });
   ui.showTimer.addEventListener('change', () => updateSettings({ showTimer: ui.showTimer.checked }));
+  // 'change' statt 'input', damit nicht jeder Tastendruck die Runde neu startet.
+  ui.speakingTime.addEventListener('change', () => {
+    const seconds = Math.round(Number(ui.speakingTime.value));
+    // Ungültige Eingabe: letzten gültigen Wert behalten.
+    if (seconds === normalizeSpeakingTime(seconds)) updateSettings({ speakingTimeSeconds: seconds });
+    else renderSettings();
+  });
   ui.autoAdvance.addEventListener('change', () => updateSettings({ autoAdvance: ui.autoAdvance.checked }));
 
   fetch(`/1/boards/${shortLink}/members?fields=fullName,username,initials,avatarUrl,nonPublic`, { credentials: 'include' })

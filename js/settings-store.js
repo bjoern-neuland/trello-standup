@@ -8,6 +8,7 @@ const SETTINGS_KEY = 'settings';
 const DEFAULT_SETTINGS = Object.freeze({
   disabledMemberIds: [],
   showTimer: true,
+  speakingTimeSeconds: 90,
   autoAdvance: false,
   // Nur für die Board-Ansicht: ausgeblendete Listen (Spalten).
   hiddenListIds: [],
