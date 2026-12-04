@@ -153,6 +153,21 @@ async function loadLists() {
 el.prev.addEventListener('click', () => session.prev());
 el.next.addEventListener('click', () => session.next());
 el.toggle.addEventListener('click', () => session.toggle());
+// Trello fokussiert beim Öffnen seinen eigenen Schließen-Button; dessen Fokusring sieht auf dem blauen
+// Kopfbalken schief aus. Holt sich die Ansicht den Fokus, verschwindet der Ring.
+function takeFocus() {
+  window.focus();
+  el.board.focus({ preventScroll: true });
+}
+
+// Liegt der Fokus bei uns, erreicht Escape Trellos Dialog nicht mehr – deshalb hier selbst schließen.
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') {
+    if (session) session.stop();
+    t.closeModal();
+  }
+});
+
 el.end.addEventListener('click', () => {
   if (session) session.stop();
   t.closeModal();
@@ -178,6 +193,9 @@ async function init() {
     onTick: renderTick,
   });
   session.begin();
+  takeFocus();
+  // Falls Trello den Fokus erst nach dem Laden des iframes setzt, noch einmal nachziehen.
+  setTimeout(takeFocus, 400);
 
   // Trello ruft t.render erneut auf, wenn sich Board-Daten ändern: Karten aktuell halten.
   t.render(() => loadLists().catch((error) => console.error(error)));
