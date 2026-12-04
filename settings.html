@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <title>Standup-Einstellungen</title>
+  <link rel="stylesheet" href="./css/settings.css">
+  <script src="https://p.trellocdn.com/power-up.min.js"></script>
+</head>
+<body>
+  <main id="content">
+    <section>
+      <label class="option">
+        <input id="showTimer" type="checkbox">
+        <span>Timer anzeigen (1:30 pro Person)</span>
+      </label>
+      <label class="option indented">
+        <input id="autoAdvance" type="checkbox">
+        <span>Nach Ablauf automatisch zur nächsten Person</span>
+      </label>
+    </section>
+
+    <section>
+      <h2>Teilnehmer <span id="count" class="count"></span></h2>
+      <ul id="members" class="members"></ul>
+    </section>
+
+    <p class="hint">Gilt nur für dich und dieses Board. Änderungen greifen beim nächsten Start.
+      <span id="saved" class="saved" hidden>Gespeichert ✓</span></p>
+  </main>
+  <script src="./js/settings-store.js"></script>
+  <script src="./js/settings.js"></script>
+</body>
+</html>
