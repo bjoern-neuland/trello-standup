@@ -1,4 +1,5 @@
-/* global TrelloPowerUp, loadStandupMembers, createStandupSession, renderAvatar, renderTimer */
+/* global TrelloPowerUp, loadStandupMembers, createStandupSession, renderAvatar, renderTimer,
+   createSpeakerTransition */
 
 // Modus "Board-Ansicht": eigene Darstellung des Boards im Vollbild-Fenster, die nur die Karten
 // des aktuellen Sprechers zeigt. Nutzt ausschließlich dokumentierte Power-Up-Funktionen.
@@ -38,6 +39,8 @@ const LABEL_COLORS = {
 let session = null;
 let lists = [];
 let hiddenListIds = new Set();
+const transition = createSpeakerTransition(document.body);
+let previousSpeaker = null;
 
 const create = (tag, className, text) => {
   const node = document.createElement(tag);
@@ -183,6 +186,8 @@ async function init() {
     members,
     settings,
     onSpeakerChange: (member) => {
+      transition.play(settings.transition, member, previousSpeaker);
+      previousSpeaker = member;
       renderSpeaker(member);
       renderBoard();
     },

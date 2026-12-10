@@ -33,12 +33,22 @@ kein Backend, keine Abhängigkeiten außer der Trello-Client-Library (`https://p
 ```
 js/standup-session.js   Gemeinsam: Reihenfolge, Timer, Auto-Wechsel, normalizeSpeakingTime, formatTime,
                         renderTimer, renderAvatar. Keine Trello-Abhängigkeit (wird ins Lesezeichen eingebettet).
+js/transitions/         Übergangsanimationen beim Sprecherwechsel (gemeinsam, keine Trello-Abhängigkeit).
+  core.js               Overlay mit Avatar/Name, Canvas-Partikel-Engine, registerTransition(),
+                        transitionOptions(), createSpeakerTransition(container). ≤ 1 s, pointer-events: none,
+                        bei prefers-reduced-motion nur Einblenden. Bewusst keine fremde Bibliothek (CSP, Größe,
+                        Lizenz – Animate.css steht unter Hippocratic License).
+  <effekt>.js           Ein Effekt pro Datei, nur ein Aufruf registerTransition({ id, label, css, build }),
+                        keine eigenen Globals (im Lesezeichen landet alles in einer IIFE).
+                        Neuer Effekt: Datei anlegen und in view.html, settings.html und install.html
+                        (TRANSITION_FILES) eintragen – die Reihenfolge dort ist die Reihenfolge in der Auswahl.
 
 Lesezeichen
   js/bookmarklet.js     function runStandupBookmarklet(): Leiste (Shadow DOM), Einstellungen (localStorage),
                         Mitglieder (Trello-REST mit Session-Cookie), Filter setzen (siehe unten).
-  install.html          Baut den javascript:-Link: lädt standup-session.js + bookmarklet.js (cache: 'no-store'),
-                        ersetzt '__BUILD__' durch das Last-Modified-Datum, wickelt alles in eine IIFE.
+  install.html          Baut den javascript:-Link: lädt standup-session.js + transitions/*.js + bookmarklet.js
+                        (cache: 'no-store'), ersetzt '__BUILD__' durch das neueste Last-Modified-Datum,
+                        wickelt alles in eine IIFE.
 
 Power-Up
   index.html, js/client.js      Iframe-Connector: Capability board-buttons (Text "Standup" → t.modal fullscreen
@@ -61,10 +71,12 @@ Skripte werden klassisch per `<script>` geladen (keine Module); geteilte Funktio
 | `showTimer` | `true` | ✔ | ✔ |
 | `speakingTimeSeconds` | `90` (gültig 10–3600, sonst Standard) | ✔ | ✔ |
 | `autoAdvance` | `false` (nur mit Timer wirksam) | ✔ | ✔ |
+| `transition` | `'none'` (`spotlight`, `fireworks`, `confetti`, `emoji`, `flip`, `swipe`, `random`) | ✔ | ✔ |
 | `hiddenListIds` | `[]` | – | ✔ (Spalten der Board-Ansicht) |
 
 - Lesezeichen: `localStorage['trello-standup:settings:<shortLink>']` auf trello.com, wirkt sofort (Runde startet bei
-  der aktuellen Person neu; wurde sie abgewählt, mit der nächsten).
+  der aktuellen Person neu; wurde sie abgewählt, mit der nächsten). Die Übergangsanimation läuft nur bei echtem
+  Personenwechsel (auch beim Start), nicht beim Neustart durch eine Einstellungsänderung; bei Auswahl einmal als Vorschau.
 - Power-Up: Trello-Plugin-Data, Scope `board`/`private` (pro Person und Board, geräteübergreifend), Limit 4096 Zeichen;
   verwaiste IDs werden beim Speichern entfernt. Wirkt beim nächsten Öffnen.
 
@@ -123,7 +135,7 @@ des Board-Buttons, nichts weiter nötig (das Lesezeichen hängt nicht mehr am Po
 ## Testen
 
 Kein Test-Framework. Prüfen:
-1. `for f in js/*.js; do node --check "$f"; done`
+1. `for f in js/*.js js/transitions/*.js; do node --check "$f"; done`
 2. Logik von `standup-session.js` per Node mit gestubbtem `setInterval` (Datei mit `eval` laden).
 3. Im echten Trello per **Playwright-MCP** (Nutzer ist im Playwright-Chrome eingeloggt; Board-URL erfragen):
    - Lesezeichen testen: Code **von der (lokal oder live ausgelieferten) Installationsseite** holen, nicht selbst

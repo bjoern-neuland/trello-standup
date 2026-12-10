@@ -62,18 +62,23 @@
     </section>
   </main>
   <script>
-    // Lesezeichen aus Ablauflogik und Lesezeichen-Code zusammensetzen (Trellos CSP erlaubt kein Nachladen).
+    // Lesezeichen aus Ablauflogik, Übergangsanimation und Lesezeichen-Code zusammensetzen (Trellos CSP erlaubt kein Nachladen).
     // cache: 'no-store', weil GitHub Pages Dateien 10 Minuten cachen lässt – sonst entstünde nach einem
     // Update ein Lesezeichen mit altem Code.
     const load = (url) => fetch(url, { cache: 'no-store' }).then((r) => r.text().then((text) => ({ text, modified: r.headers.get('last-modified') })));
-    Promise.all([load('./js/standup-session.js'), load('./js/bookmarklet.js')])
-      .then(([session, bookmarklet]) => {
-        const newest = new Date(Math.max(...[session, bookmarklet].map((f) => Date.parse(f.modified) || 0)));
+    // Übergangsanimationen: core.js zuerst, dann die Effekte (dieselbe Liste wie in view.html und settings.html).
+    const TRANSITION_FILES = ['core', 'spotlight', 'fireworks', 'confetti', 'emoji', 'flip', 'swipe']
+      .map((name) => `./js/transitions/${name}.js`);
+    Promise.all(['./js/standup-session.js', ...TRANSITION_FILES, './js/bookmarklet.js'].map(load))
+      .then((files) => {
+        const bookmarklet = files[files.length - 1];
+        const shared = files.slice(0, -1);
+        const newest = new Date(Math.max(...files.map((f) => Date.parse(f.modified) || 0)));
         const build = Number.isNaN(newest.getTime()) || newest.getTime() === 0
           ? 'unbekannt'
           : newest.toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' });
         const code = bookmarklet.text.replace("'__BUILD__'", JSON.stringify(build));
-        const source = `(() => {\n${session.text}\n${code}\nrunStandupBookmarklet();\n})();`;
+        const source = `(() => {\n${shared.map((f) => f.text).join('\n')}\n${code}\nrunStandupBookmarklet();\n})();`;
         document.getElementById('build').textContent = build;
         const href = 'javascript:' + encodeURIComponent(source);
         const link = document.getElementById('bookmarklet');

@@ -34,6 +34,8 @@ eine Anleitung, um das Lesezeichen von Hand anzulegen.
   - Timer anzeigen (Standard: an). Ohne Timer steht der Name mittig.
   - Redezeit pro Person in Sekunden (Standard: 90 = 1:30, erlaubt 10–3600; nur mit Timer).
   - Nach Ablauf automatisch zur nächsten Person (Standard: aus, nur mit Timer wählbar).
+  - Übergang zwischen Personen (Standard: aus): kurze Animation (≤ 1 s) mit Avatar und Name – Spotlight, Feuerwerk,
+    Konfetti-Kanone, Emoji-Regen, Karten-Flip, Wisch oder zufällig. Nach der Auswahl läuft sie einmal als Vorschau.
   - Teilnehmer: Wer abgewählt ist, wird übersprungen. Neue Board-Mitglieder sind automatisch dabei.
 
 ### Wie es funktioniert
@@ -75,13 +77,16 @@ die dran ist. Ein Klick auf eine Karte öffnet die echte Karte.
 Einstellungen: Board → Power-Ups → bei der App „Einstellungen“ → „Power-Up-Einstellungen bearbeiten“. Sie gelten pro Person
 und Board (`t.set('board', 'private', …)`) und greifen beim nächsten Öffnen:
 
-- Timer anzeigen, Redezeit pro Person, automatischer Wechsel, Teilnehmer (wie beim Lesezeichen).
+- Timer anzeigen, Redezeit pro Person, automatischer Wechsel, Übergang zwischen Personen, Teilnehmer (wie beim
+  Lesezeichen).
 - **Spalten in der Board-Ansicht:** Listen wie Backlog oder Done ausblenden.
 
 ## Aufbau
 
 ```
 js/standup-session.js         Gemeinsam: Reihenfolge, Timer, automatischer Wechsel (ohne Trello-Abhängigkeit)
+js/transitions/core.js        Gemeinsam: Übergangsanimationen beim Sprecherwechsel (ohne Trello-Abhängigkeit)
+js/transitions/<effekt>.js    je ein Effekt (Spotlight, Feuerwerk, Konfetti, Emoji, Karten-Flip, Wisch)
 
 Lesezeichen
   js/bookmarklet.js           Sprecher-Leiste, Einstellungen, Steuerung des Trello-Filters

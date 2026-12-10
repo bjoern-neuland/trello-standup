@@ -22,6 +22,10 @@
         <input id="autoAdvance" type="checkbox">
         <span>Nach Ablauf automatisch zur nächsten Person</span>
       </label>
+      <label class="option">
+        <span>Übergang zwischen Personen</span>
+        <select id="transition"></select>
+      </label>
     </section>
 
     <section>
@@ -39,6 +43,15 @@
   </main>
   <script src="./js/settings-store.js"></script>
   <script src="./js/standup-session.js"></script>
+  <!-- Übergangsanimationen: core.js zuerst, dann die Effekte (Reihenfolge = Reihenfolge in der Auswahl).
+       Dieselbe Liste steht in view.html, settings.html und install.html. -->
+  <script src="./js/transitions/core.js"></script>
+  <script src="./js/transitions/spotlight.js"></script>
+  <script src="./js/transitions/fireworks.js"></script>
+  <script src="./js/transitions/confetti.js"></script>
+  <script src="./js/transitions/emoji.js"></script>
+  <script src="./js/transitions/flip.js"></script>
+  <script src="./js/transitions/swipe.js"></script>
   <script src="./js/settings.js"></script>
 </body>
 </html>

@@ -1,4 +1,5 @@
-/* global TrelloPowerUp, loadSettings, saveSettings, sortMembers, normalizeSpeakingTime, formatTime */
+/* global TrelloPowerUp, loadSettings, saveSettings, sortMembers, normalizeSpeakingTime, formatTime,
+   transitionOptions, normalizeTransition */
 
 const t = TrelloPowerUp.iframe();
 
@@ -7,6 +8,7 @@ const el = {
   speakingTime: document.getElementById('speakingTime'),
   speakingTimeFormatted: document.getElementById('speakingTimeFormatted'),
   autoAdvance: document.getElementById('autoAdvance'),
+  transition: document.getElementById('transition'),
   members: document.getElementById('members'),
   count: document.getElementById('count'),
   lists: document.getElementById('lists'),
@@ -24,6 +26,7 @@ function renderOptions() {
   el.speakingTime.value = settings.speakingTimeSeconds;
   el.speakingTimeFormatted.textContent = `(= ${formatTime(settings.speakingTimeSeconds)})`;
   el.autoAdvance.checked = settings.autoAdvance;
+  el.transition.value = settings.transition;
   // Redezeit und automatischer Wechsel ergeben nur mit sichtbarem Timer Sinn.
   [el.speakingTime, el.autoAdvance].forEach((input) => {
     input.disabled = !settings.showTimer;
@@ -91,10 +94,19 @@ el.autoAdvance.addEventListener('change', () => {
   settings.autoAdvance = el.autoAdvance.checked;
   persist();
 });
+el.transition.replaceChildren(...transitionOptions().map((option) => new Option(option.label, option.id)));
+el.transition.addEventListener('change', () => {
+  settings.transition = normalizeTransition(el.transition.value);
+  persist();
+});
 
 async function init() {
   const [board, boardLists, loaded] = await Promise.all([t.board('members'), t.lists('id', 'name'), loadSettings(t)]);
-  settings = { ...loaded, speakingTimeSeconds: normalizeSpeakingTime(loaded.speakingTimeSeconds) };
+  settings = {
+    ...loaded,
+    speakingTimeSeconds: normalizeSpeakingTime(loaded.speakingTimeSeconds),
+    transition: normalizeTransition(loaded.transition),
+  };
   members = sortMembers(board.members);
   lists = boardLists;
   renderOptions();

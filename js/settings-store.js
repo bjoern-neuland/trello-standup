@@ -10,6 +10,8 @@ const DEFAULT_SETTINGS = Object.freeze({
   showTimer: true,
   speakingTimeSeconds: 90,
   autoAdvance: false,
+  // Übergangsanimation beim Sprecherwechsel (siehe js/transitions/).
+  transition: 'none',
   // Nur für die Board-Ansicht: ausgeblendete Listen (Spalten).
   hiddenListIds: [],
 });

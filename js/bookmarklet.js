@@ -1,5 +1,5 @@
 /* global createStandupSession, renderAvatar, renderTimer, formatTime, normalizeSpeakingTime,
-   DEFAULT_SPEAKING_TIME_SECONDS */
+   DEFAULT_SPEAKING_TIME_SECONDS, transitionOptions, normalizeTransition, createSpeakerTransition */
 /* exported runStandupBookmarklet */
 
 /*
@@ -18,6 +18,7 @@ function runStandupBookmarklet() {
   const SETTINGS_PREFIX = 'trello-standup:settings:';
   const DEFAULT_SETTINGS = {
     disabledMemberIds: [], showTimer: true, speakingTimeSeconds: DEFAULT_SPEAKING_TIME_SECONDS, autoAdvance: false,
+    transition: 'none',
   };
 
   // Zweiter Klick aufs Lesezeichen beendet das Standup.
@@ -39,7 +40,11 @@ function runStandupBookmarklet() {
   const loadSettings = () => {
     try {
       const loaded = { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem(settingsKey) || '{}') };
-      return { ...loaded, speakingTimeSeconds: normalizeSpeakingTime(loaded.speakingTimeSeconds) };
+      return {
+        ...loaded,
+        speakingTimeSeconds: normalizeSpeakingTime(loaded.speakingTimeSeconds),
+        transition: normalizeTransition(loaded.transition),
+      };
     } catch {
       return { ...DEFAULT_SETTINGS };
     }
@@ -226,7 +231,8 @@ function runStandupBookmarklet() {
       .panel section + section { margin-top: 10px; padding-top: 8px; border-top: 1px solid #091e4224; }
       .option { display: flex; align-items: center; gap: 8px; padding: 3px 0; cursor: pointer; }
       .option.indented { padding-left: 24px; }
-      .seconds { width: 64px; padding: 2px 4px; font: inherit; }
+      .seconds, select { padding: 2px 4px; font: inherit; }
+      .seconds { width: 64px; }
       .option.disabled { color: #a5adba; cursor: default; }
       .members { list-style: none; margin: 0; padding: 0; columns: 2; }
       .muted { color: #626f86; font-weight: 400; font-size: 12px; }
@@ -240,6 +246,7 @@ function runStandupBookmarklet() {
             <input class="speaking-time seconds" type="number" min="10" max="3600" step="5" inputmode="numeric">
             Sekunden <span class="speaking-time-formatted muted"></span></label>
           <label class="option indented auto-advance-label"><input class="auto-advance" type="checkbox"> Nach Ablauf automatisch zur nächsten Person</label>
+          <label class="option">Übergang zwischen Personen <select class="transition"></select></label>
         </section>
         <section>
           <h2>Teilnehmer <span class="count muted"></span></h2>
@@ -275,11 +282,13 @@ function runStandupBookmarklet() {
     avatar: $('img.avatar'), initials: $('.initials'), name: $('.name'), pos: $('.pos'), filterError: $('.filter-error'),
     timer: $('.timer'), prev: $('.prev'), toggle: $('.toggle'), next: $('.next'), settings: $('.settings'), end: $('.end'),
     showTimer: $('.show-timer'), autoAdvance: $('.auto-advance'), autoAdvanceLabel: $('.auto-advance-label'),
+    transition: $('select.transition'),
     speakingTime: $('.speaking-time'), speakingTimeLabel: $('.speaking-time-label'),
     speakingTimeFormatted: $('.speaking-time-formatted'),
     members: $('.members'), count: $('.count'), closePanel: $('.close-panel'),
   };
   $('.build').textContent = `Stand: ${BUILD}`;
+  ui.transition.replaceChildren(...transitionOptions().map((option) => new Option(option.label, option.id)));
   document.body.append(host);
 
   // ---------- Ablauf ----------
@@ -287,6 +296,9 @@ function runStandupBookmarklet() {
   let settings = loadSettings();
   let allMembers = [];
   let session = null;
+  // Übergangsanimation nur bei echtem Wechsel, nicht wenn eine Einstellungsänderung die Runde neu startet.
+  const transition = createSpeakerTransition(root);
+  let shownSpeaker = null;
 
   const renderSpeaker = (member) => {
     ui.name.textContent = member.fullName;
@@ -321,6 +333,8 @@ function runStandupBookmarklet() {
       members,
       settings,
       onSpeakerChange: (member) => {
+        if (!shownSpeaker || shownSpeaker.id !== member.id) transition.play(settings.transition, member, shownSpeaker);
+        shownSpeaker = member;
         renderSpeaker(member);
         queueFilter(member);
       },
@@ -340,6 +354,7 @@ function runStandupBookmarklet() {
   const renderSettings = () => {
     ui.showTimer.checked = settings.showTimer;
     ui.autoAdvance.checked = settings.autoAdvance;
+    ui.transition.value = settings.transition;
     ui.speakingTime.value = settings.speakingTimeSeconds;
     ui.speakingTimeFormatted.textContent = `(= ${formatTime(settings.speakingTimeSeconds)})`;
     // Redezeit und automatischer Wechsel ergeben nur mit sichtbarem Timer Sinn.
@@ -377,6 +392,7 @@ function runStandupBookmarklet() {
 
   const end = () => {
     if (session) session.stop();
+    transition.cancel();
     delete window[INSTANCE_KEY];
     host.remove();
     queueFilter(null);
@@ -398,6 +414,11 @@ function runStandupBookmarklet() {
     else renderSettings();
   });
   ui.autoAdvance.addEventListener('change', () => updateSettings({ autoAdvance: ui.autoAdvance.checked }));
+  // Nach der Auswahl einmal als Vorschau mit der aktuellen Person abspielen.
+  ui.transition.addEventListener('change', () => {
+    updateSettings({ transition: normalizeTransition(ui.transition.value) });
+    if (session) transition.play(settings.transition, session.speaker, null);
+  });
 
   fetch(`/1/boards/${shortLink}/members?fields=fullName,username,initials,avatarUrl,nonPublic`, { credentials: 'include' })
     .then((response) => {
